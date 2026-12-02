@@ -45,7 +45,11 @@ function RunPanel({ run, onRespond, onCancel }) {
   const dotClass = run.status === "done" ? "bg-accent-green" : run.status === "error" || run.status === "cancelled" ? "bg-accent-red" : run.status === "cancelling" ? "bg-text-faint animate-pulse" : "bg-accent-orange animate-pulse";
 
   return <div className="animate-fade-up border border-line rounded-lg bg-bg-panel overflow-hidden">
-      <div role="button" tabIndex={0} onClick={() => setCollapsed(c => !c)} onKeyDown={e => (e.key === "Enter" || e.key === " ") && setCollapsed(c => !c)} className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-bg-raised/60 transition-colors cursor-pointer">
+      <div role="button" tabIndex={0} onClick={() => setCollapsed(c => !c)} aria-expanded={!collapsed} onKeyDown={e => {
+      if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return; // not for the cancel button inside
+      e.preventDefault();
+      setCollapsed(c => !c);
+    }} className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-bg-raised/60 transition-colors cursor-pointer">
         <span className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
         <div className="min-w-0 flex-1">
           <div className="text-xs text-text-muted">
@@ -80,14 +84,14 @@ function RunPanel({ run, onRespond, onCancel }) {
               recalled {run.memory.skills} skill{run.memory.skills === 1 ? "" : "s"} and {run.memory.retrospects} lesson{run.memory.retrospects === 1 ? "" : "s"} from earlier runs
             </div>}
 
-          {run.planVersions.map(version => <div key={version.versionIndex} className={version.versionIndex > 0 ? "pt-3 border-t border-line" : ""}>
+          {run.planVersions.map((version, i) => <div key={version.versionIndex} className={i > 0 ? "pt-3 border-t border-line" : ""}>
               <div className="flex items-center gap-2 mb-2 text-[11px]">
-                <span className={`px-1.5 py-0.5 rounded border ${version.versionIndex === run.planVersions.length - 1 ? "border-secondary-dim text-secondary-bright bg-secondary-dim/30" : "border-line text-text-faint"}`}>
-                  plan v{version.versionIndex}
-                  {version.versionIndex === run.planVersions.length - 1 && run.planVersions.length > 1 ? " (current)" : ""}
-                  {version.versionIndex < run.planVersions.length - 1 ? " (superseded)" : ""}
+                <span className={`px-1.5 py-0.5 rounded border ${i === run.planVersions.length - 1 ? "border-secondary-dim text-secondary-bright bg-secondary-dim/30" : "border-line text-text-faint"}`}>
+                  plan v{i + 1}
+                  {i === run.planVersions.length - 1 && run.planVersions.length > 1 ? " (current)" : ""}
+                  {i < run.planVersions.length - 1 ? " (superseded)" : ""}
                 </span>
-                {version.reason && <span className="text-text-faint truncate" title={version.reason}>revised because: {version.reason}</span>}
+                {i > 0 && version.reason && <span className="text-text-faint truncate" title={version.reason}>revised because: {version.reason}</span>}
               </div>
               {version.tasks.length > 0 && <TaskGraph tasks={version.tasks} onRespond={(taskId, kind, payload) => onRespond(taskId, kind, payload, run.runId)} />}
             </div>)}

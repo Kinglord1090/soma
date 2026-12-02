@@ -90,7 +90,7 @@ function ToolUsageList({
       {tools.length === 0 && <div className="text-text-faint text-xs">no tool calls yet</div>}
       <div className="space-y-2">
         {tools.map(t => <div key={t.tool} className="flex items-center gap-2">
-            <span className="text-xs text-text w-28 truncate shrink-0">{t.tool}</span>
+            <span title={t.tool} className="text-xs text-text w-28 truncate shrink-0">{t.tool}</span>
             <div className="flex-1 h-2 rounded-full bg-bg-raised overflow-hidden">
               <div className="h-full" style={{
             width: `${t.count / max * 100}%`,
@@ -107,7 +107,7 @@ function ToolUsageList({
 export default function MetricsPage() {
   const [data, setData] = useState(null);
   useEffect(() => {
-    api.metrics?.summary ? api.metrics.summary().then(setData) : fetch("/api/metrics/summary").then(r => r.json()).then(setData);
+    api.metrics.summary().then(setData);
   }, []);
   if (!data) {
     return <div className="h-full flex items-center justify-center">
@@ -126,7 +126,7 @@ export default function MetricsPage() {
         <StatCard label="tasks created" value={data.tasks.total} />
         <StatCard label="task success rate" value={successRate !== null ? `${successRate}%` : "—"} sub={`${data.tasks.by_status.completed || 0} completed, ${data.tasks.by_status.failed || 0} failed`} />
         <StatCard label="runs" value={data.runs.total} sub={data.runs.avg_confidence_rate != null ? `avg confidence ${Math.round(data.runs.avg_confidence_rate * 100)}%` : undefined} />
-        <StatCard label="clarification pauses" value={data.clarifications.total_pauses_resolved} sub={`${data.clarifications.clarification_tasks} dedicated ask-tasks`} />
+        <StatCard label="clarification pauses" value={data.clarifications.total_pauses_resolved} />
         <StatCard label="replans triggered" value={data.replans_triggered} sub="Tier 3 of the repair ladder" />
         <StatCard label="avg retries / repairs" value={`${data.avg_retry_count.toFixed(1)} / ${data.avg_repair_attempts.toFixed(1)}`} sub="per task" />
       </div>
@@ -158,8 +158,8 @@ export default function MetricsPage() {
               <Legend wrapperStyle={{
             fontSize: 11
           }} />
-              <Line type="monotone" dataKey="prompt_tokens" name="input tokens" stroke={BLUE} strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="completion_tokens" name="output tokens" stroke={ORANGE} strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="prompt_tokens" name="input tokens" stroke={BLUE} strokeWidth={2} dot={data.tokens_over_time.length === 1} />
+              <Line type="monotone" dataKey="completion_tokens" name="output tokens" stroke={ORANGE} strokeWidth={2} dot={data.tokens_over_time.length === 1} />
             </LineChart>
           </ResponsiveContainer>}
       </div>

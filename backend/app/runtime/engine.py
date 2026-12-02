@@ -109,6 +109,7 @@ async def run_prompt(run_id: str, user_id: str, chat_id: str) -> None:
             db.add(plan_version)
             await db.flush()
             await _persist_tasks(db, run.id, plan_version.id, tasks)
+            run.status = RunStatus.running
             await db.commit()
             await sse.publish(chat_id, "plan_created", {"run_id": run.id, "plan_version": 0, "reason": "initial plan", "plan": {"tasks": tasks}})
 

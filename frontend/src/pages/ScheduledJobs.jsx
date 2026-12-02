@@ -1,20 +1,14 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
+import { recurringUtc } from "../scheduleTime.js";
 
 const inputCls =
-  "w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary-dim";
+  "w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary";
 
 const WEEKDAYS = [
   { value: 0, label: "Sun" }, { value: 1, label: "Mon" }, { value: 2, label: "Tue" },
   { value: 3, label: "Wed" }, { value: 4, label: "Thu" }, { value: 5, label: "Fri" }, { value: 6, label: "Sat" },
 ];
-
-function localTimeToUtc(timeStr) {
-  const [h, m] = timeStr.split(":").map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return { hour_utc: d.getUTCHours(), minute_utc: d.getUTCMinutes() };
-}
 
 function localDateTimeToIso(dateStr, timeStr) {
   return new Date(`${dateStr}T${timeStr}`).toISOString();
@@ -61,10 +55,8 @@ function CreateJobForm({ skills, onCreated, onCancel }) {
         if (!runDate) throw new Error("pick a date and time");
         body.run_at = localDateTimeToIso(runDate, runTime);
       } else {
-        Object.assign(body, localTimeToUtc(time));
+        Object.assign(body, recurringUtc(time, frequency, days, dayOfMonth));
         body.frequency = frequency;
-        if (frequency === "weekly") body.days_of_week = days;
-        if (frequency === "monthly") body.day_of_month = dayOfMonth;
         if (hasEnd) {
           if (!endDate) throw new Error("pick an end date, or turn off 'ends on a date'");
           body.end_at = localDateTimeToIso(endDate, "23:59");
@@ -73,7 +65,7 @@ function CreateJobForm({ skills, onCreated, onCancel }) {
       await api.scheduledJobs.create(body);
       onCreated();
     } catch (err) {
-      setError(err.message.replace(/^\d+\s\w+:\s*/, ""));
+      setError(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -82,27 +74,27 @@ function CreateJobForm({ skills, onCreated, onCancel }) {
   return (
     <form onSubmit={submit} className="max-w-2xl border border-line rounded-lg bg-bg-panel p-4 mb-6 space-y-3">
       <div className="relative">
-        <label className="text-xs text-text-faint block mb-1">search skills to reference (optional)</label>
-        <input className={inputCls} value={skillQuery} onChange={(e) => setSkillQuery(e.target.value)} placeholder="search by name or tag..." />
+        <label htmlFor="job-skills" className="text-xs text-text-faint block mb-1">search skills to reference (optional)</label>
+        <input id="job-skills" className={inputCls} value={skillQuery} onChange={(e) => setSkillQuery(e.target.value)} placeholder="search by name or tag..." />
         {matchingSkills.length > 0 && (
           <div className="absolute z-10 w-full mt-1 border border-line rounded-md bg-bg-panel shadow-lg max-h-40 overflow-y-auto">
             {matchingSkills.map((s) => (
-              <div key={s.id} onClick={() => addSkillToPrompt(s)} className="px-3 py-2 text-xs text-text hover:bg-bg-raised cursor-pointer">
+              <button type="button" key={s.id} onClick={() => addSkillToPrompt(s)} className="block w-full text-left px-3 py-2 text-xs text-text hover:bg-bg-raised cursor-pointer">
                 {s.name}
-              </div>
+              </button>
             ))}
           </div>
         )}
       </div>
 
       <div>
-        <label className="text-xs text-text-faint block mb-1">what should happen</label>
-        <textarea className={inputCls} rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="e.g. check https://example.com is up and summarize the result" />
+        <label htmlFor="job-prompt" className="text-xs text-text-faint block mb-1">what should happen</label>
+        <textarea id="job-prompt" className={inputCls} rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="e.g. check https://example.com is up and summarize the result" />
       </div>
 
       <div>
-        <label className="text-xs text-text-faint block mb-1">label (optional)</label>
-        <input className={inputCls} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. daily uptime check" />
+        <label htmlFor="job-label" className="text-xs text-text-faint block mb-1">label (optional)</label>
+        <input id="job-label" className={inputCls} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. daily uptime check" />
       </div>
 
       <div className="flex gap-1 border-b border-line">
@@ -111,6 +103,7 @@ function CreateJobForm({ skills, onCreated, onCancel }) {
             key={m}
             type="button"
             onClick={() => setMode(m)}
+            aria-pressed={mode === m}
             className={`px-3 py-1.5 text-xs border-b-2 -mb-px transition-colors ${mode === m ? "border-secondary-bright text-secondary-bright" : "border-transparent text-text-faint hover:text-text-muted"}`}
           >
             {m === "recurring" ? "recurring" : "one-time"}
@@ -122,11 +115,11 @@ function CreateJobForm({ skills, onCreated, onCancel }) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="text-xs text-text-faint block mb-1">date</label>
-            <input type="date" className={inputCls} value={runDate} onChange={(e) => setRunDate(e.target.value)} />
+            <input type="date" aria-label="date" className={inputCls} value={runDate} onChange={(e) => setRunDate(e.target.value)} />
           </div>
           <div>
             <label className="text-xs text-text-faint block mb-1">time (your local time)</label>
-            <input type="time" className={inputCls} value={runTime} onChange={(e) => setRunTime(e.target.value)} />
+            <input type="time" aria-label="time" className={inputCls} value={runTime} onChange={(e) => setRunTime(e.target.value)} />
           </div>
         </div>
       ) : (
@@ -134,7 +127,7 @@ function CreateJobForm({ skills, onCreated, onCancel }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-text-faint block mb-1">frequency</label>
-              <select className={inputCls} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+              <select aria-label="frequency" className={inputCls} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
                 <option value="daily">daily</option>
                 <option value="weekly">weekly</option>
                 <option value="monthly">monthly</option>
@@ -142,19 +135,20 @@ function CreateJobForm({ skills, onCreated, onCancel }) {
             </div>
             <div>
               <label className="text-xs text-text-faint block mb-1">time (your local time)</label>
-              <input type="time" className={inputCls} value={time} onChange={(e) => setTime(e.target.value)} />
+              <input type="time" aria-label="time" className={inputCls} value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
           </div>
 
           {frequency === "weekly" && (
             <div>
               <label className="text-xs text-text-faint block mb-1">on these days</label>
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 {WEEKDAYS.map((d) => (
                   <button
                     key={d.value}
                     type="button"
                     onClick={() => toggleDay(d.value)}
+                    aria-pressed={days.includes(d.value)}
                     className={`px-2.5 py-1 rounded-md border text-xs transition-colors ${days.includes(d.value) ? "border-secondary-dim bg-secondary-dim/30 text-secondary-bright" : "border-line text-text-faint hover:text-text-muted"}`}
                   >
                     {d.label}
@@ -168,7 +162,7 @@ function CreateJobForm({ skills, onCreated, onCancel }) {
             <div>
               <label className="text-xs text-text-faint block mb-1">day of month (1-28)</label>
               <input
-                type="number" min={1} max={28} className={`${inputCls} w-24`}
+                type="number" aria-label="day of month" min={1} max={28} className={`${inputCls} w-24`}
                 value={dayOfMonth} onChange={(e) => setDayOfMonth(parseInt(e.target.value) || 1)}
               />
             </div>
@@ -179,12 +173,12 @@ function CreateJobForm({ skills, onCreated, onCancel }) {
               <input type="checkbox" checked={hasEnd} onChange={(e) => setHasEnd(e.target.checked)} />
               ends on a date (otherwise runs indefinitely)
             </label>
-            {hasEnd && <input type="date" className={`${inputCls} max-w-xs`} value={endDate} onChange={(e) => setEndDate(e.target.value)} />}
+            {hasEnd && <input type="date" aria-label="end date" className={`${inputCls} max-w-xs`} value={endDate} onChange={(e) => setEndDate(e.target.value)} />}
           </div>
         </div>
       )}
 
-      {error && <div className="text-ink-red text-xs">{error}</div>}
+      {error && <div role="alert" className="text-ink-red text-xs">{error}</div>}
 
       <div className="flex gap-2">
         <button type="submit" disabled={submitting} className="px-4 py-2 rounded-md bg-secondary-dim/40 border border-secondary-dim text-secondary-bright text-sm hover:bg-secondary-dim/60 disabled:opacity-40 transition-colors">
@@ -220,6 +214,7 @@ export default function ScheduledJobsPage() {
   };
 
   const remove = async (id) => {
+    if (!window.confirm("Remove this scheduled job?")) return;
     await api.scheduledJobs.remove(id);
     load();
   };
@@ -268,8 +263,8 @@ export default function ScheduledJobsPage() {
             </div>
             <div className="text-text-muted text-xs mt-1.5 break-words whitespace-pre-wrap">{job.prompt}</div>
             <div className="text-text-faint text-[10px] mt-1">
-              {job.run_at && !job.schedule_expr ? "one-time" : "recurring"} · next run: {job.next_trigger_at || "—"}
-              {job.end_at && ` · ends ${job.end_at}`}
+              {job.run_at && !job.schedule_expr ? "one-time" : "recurring"} · next run: {job.next_trigger_at ? new Date(job.next_trigger_at).toLocaleString() : "—"}
+              {job.end_at && ` · ends ${new Date(job.end_at).toLocaleDateString()}`}
             </div>
           </div>
         ))}

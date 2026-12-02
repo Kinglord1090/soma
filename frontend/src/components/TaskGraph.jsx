@@ -129,7 +129,7 @@ function PendingInputCard({
               </button>)}
           </div>}
         <div className="flex gap-2">
-          <input autoFocus={!hasOptions} value={answer} disabled={submitting} onChange={e => setAnswer(e.target.value)} onKeyDown={e => e.key === "Enter" && answer.trim() && submit("clarification", {
+          <input autoFocus={!hasOptions} value={answer} disabled={submitting} onChange={e => setAnswer(e.target.value)} aria-label="your answer" onKeyDown={e => e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229 && answer.trim() && submit("clarification", {
           answer
         }, `"${answer}"`)} placeholder={hasOptions ? "or type your own answer..." : "your answer..."} className="flex-1 bg-bg-raised border border-line rounded px-2 py-1 text-text placeholder:text-text-faint focus:outline-none focus:border-ink-secondary disabled:opacity-60" />
           <button onClick={() => answer.trim() && submit("clarification", {
@@ -190,7 +190,7 @@ const TaskNode = memo(function TaskNode({
   const [open, setOpen] = useState(false);
   const hasTokens = (task.prompt_tokens || 0) + (task.completion_tokens || 0) > 0;
   return <div className={`animate-fade-up border rounded-md bg-bg-raised/60 overflow-hidden ${task.status === "awaiting_input" ? "border-ink-orange/60" : "border-line"}`}>
-      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-bg-raised transition-colors">
+      <button onClick={() => setOpen(o => !o)} aria-expanded={open} className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-bg-raised transition-colors">
         <StatusGlyph status={task.status} />
         <span className="text-xs text-text-faint w-5 shrink-0">#{task.id}</span>
         <span className="text-sm text-text flex-1 truncate">{task.description}</span>

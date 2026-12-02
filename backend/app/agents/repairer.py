@@ -31,7 +31,7 @@ class Repairer:
 
     def __init__(self, llm_config=None) -> None:
         self.llm = LLMClient(llm_config)
-        with open(os.path.join(os.path.dirname(__file__), "prompts", "repairer.md")) as f:
+        with open(os.path.join(os.path.dirname(__file__), "prompts", "repairer.md"), encoding="utf-8") as f:
             self.system_prompt = f.read()
 
     async def repair(self, task_description: str, success_criteria: str, failure_history: list[dict]) -> dict:

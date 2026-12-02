@@ -1,18 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "../AuthContext.jsx";
 
-// Turns the API's `{"detail": ...}` error body (string, or a list of validation errors) into readable text.
-function readableError(message) {
-  const body = message.replace(/^\d+\s[^:]*:\s*/, "");
-  try {
-    const {
-      detail
-    } = JSON.parse(body);
-    if (typeof detail === "string") return detail;
-    if (Array.isArray(detail)) return detail.map(d => d.msg).join("; ");
-  } catch {}
-  return body;
-}
 export default function Login() {
   const {
     login,
@@ -30,7 +18,7 @@ export default function Login() {
     try {
       if (mode === "login") await login(username, password);else await register(username, password);
     } catch (err) {
-      setError(readableError(err.message));
+      setError(err.message);
     } finally {
       setBusy(false);
     }
@@ -43,12 +31,12 @@ export default function Login() {
         </div>
 
         <form onSubmit={submit} className="space-y-3">
-          <input autoFocus placeholder="username" value={username} onChange={e => setUsername(e.target.value)} className="w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary-dim" />
-          <input type="password" placeholder="password" value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary-dim" />
+          <input autoFocus name="username" aria-label="username" autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="username" value={username} onChange={e => setUsername(e.target.value)} className="w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary" />
+          <input type="password" name="password" aria-label="password" autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="password" value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary" />
           {mode === "register" && <div className="text-text-faint text-xs">
               username: 3-64 letters, digits, _ . - · password: at least 8 characters
             </div>}
-          {error && <div className="text-ink-red text-xs">{error}</div>}
+          {error && <div role="alert" className="text-ink-red text-xs">{error}</div>}
           <button type="submit" disabled={busy || !username || !password} className="w-full py-2.5 rounded-md bg-secondary-dim/40 border border-secondary-dim text-secondary-bright text-sm hover:bg-secondary-dim/60 disabled:opacity-40 transition-colors">
             {mode === "login" ? "sign in" : "create account"}
           </button>

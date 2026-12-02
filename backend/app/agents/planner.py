@@ -45,7 +45,7 @@ def _normalize_tasks(raw_tasks: list[dict]) -> list[dict]:
 class Planner:
     def __init__(self, llm_config=None) -> None:
         self.llm = LLMClient(llm_config.for_role("planner") if llm_config else None)
-        with open(os.path.join(os.path.dirname(__file__), "prompts", "planner.md")) as f:
+        with open(os.path.join(os.path.dirname(__file__), "prompts", "planner.md"), encoding="utf-8") as f:
             self.system_prompt = f.read()
 
     async def room_for_context(self) -> int:

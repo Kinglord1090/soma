@@ -19,7 +19,7 @@ VALIDATOR_SCHEMA = {
 class Validator:
     def __init__(self, llm_config=None) -> None:
         self.llm = LLMClient(llm_config.for_role("validator") if llm_config else None)
-        with open(os.path.join(os.path.dirname(__file__), "prompts", "validator.md")) as f:
+        with open(os.path.join(os.path.dirname(__file__), "prompts", "validator.md"), encoding="utf-8") as f:
             self.system_prompt = f.read()
 
     async def validate(self, task_description: str, success_criteria: str, result: str, tool_log: list[dict], pause_history: list[dict] | None = None):

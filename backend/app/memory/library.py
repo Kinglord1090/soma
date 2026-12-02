@@ -56,13 +56,13 @@ class MdLibrary:
         return sorted(f for f in os.listdir(self.directory) if f.endswith(".md"))
 
     def load(self, filename: str) -> MdDocument:
-        with open(os.path.join(self.directory, filename), "r") as f:
+        with open(os.path.join(self.directory, filename), "r", encoding="utf-8", errors="replace") as f:
             doc = parse_md(f.read(), fallback_title=filename)
         doc.path = filename
         return doc
 
     def save(self, filename: str, title: str, tags: list[str], body: str, extra: dict | None = None, created_at: str | None = None) -> None:
-        with open(os.path.join(self.directory, filename), "w") as f:
+        with open(os.path.join(self.directory, filename), "w", encoding="utf-8") as f:
             f.write(render_md(title, tags, body, extra=extra, created_at=created_at))
 
     def delete(self, filename: str) -> None:

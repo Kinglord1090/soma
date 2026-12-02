@@ -26,7 +26,8 @@ function Checkbox({
       </div>
     </label>;
 }
-const inputCls = "w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text focus:outline-none focus:border-secondary-dim";
+const NUMERIC = ["temperature", "max_tokens", "timeout", "retries", "input_cost_per_1m", "output_cost_per_1m", "usd_to_inr_rate", "json_repair_attempts", "executor_max_retries", "retrospect_top_k", "task_repair_attempts", "max_replans_per_run"];
+const inputCls = "w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text focus:outline-none focus:border-secondary";
 export default function SettingsPage() {
   const {
     theme,
@@ -61,6 +62,13 @@ export default function SettingsPage() {
     for (const key of ["supports_temperature", "use_max_completion_tokens", "temperature", "max_tokens", "timeout", "retries", "json_mode", "json_strict_schema", "planner_model", "validator_model", "executor_model", "input_cost_per_1m", "output_cost_per_1m", "json_repair_attempts", "executor_max_retries", "retrospect_top_k", "task_repair_attempts", "max_replans_per_run", "convert_cost_to_inr", "usd_to_inr_rate"]) {
       payload[`local_${key}`] = settings[`local_${key}`];
       payload[`azure_${key}`] = settings[`azure_${key}`];
+    }
+    // Number fields hold the typed text so they can be cleared; a cleared one keeps its saved value.
+    for (const key of Object.keys(payload)) {
+      const short = key.replace(/^(local|azure)_/, "");
+      if (!NUMERIC.includes(short)) continue;
+      if (String(payload[key] ?? "").trim() === "") delete payload[key];
+      else payload[key] = Number(payload[key]);
     }
     if (apiKey) payload.api_key = apiKey;
     await api.settings.update(payload);
@@ -130,23 +138,23 @@ export default function SettingsPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="TEMPERATURE" hint={!av("supports_temperature") ? "ignored — SUPPORTS_TEMPERATURE is off" : "set as low as your deployment allows"}>
-              <input className={inputCls} type="number" step="0.1" disabled={!av("supports_temperature")} value={av("temperature")} onChange={e => pupdate("temperature", parseFloat(e.target.value))} />
+              <input className={inputCls} type="number" step="0.1" disabled={!av("supports_temperature")} value={av("temperature")} onChange={e => pupdate("temperature", e.target.value)} />
             </Field>
             <Field label="MAX_TOKENS">
-              <input className={inputCls} type="number" value={av("max_tokens")} onChange={e => pupdate("max_tokens", parseInt(e.target.value))} />
+              <input className={inputCls} type="number" value={av("max_tokens")} onChange={e => pupdate("max_tokens", e.target.value)} />
             </Field>
             <Field label="TIMEOUT (s)">
-              <input className={inputCls} type="number" value={av("timeout")} onChange={e => pupdate("timeout", parseInt(e.target.value))} />
+              <input className={inputCls} type="number" value={av("timeout")} onChange={e => pupdate("timeout", e.target.value)} />
             </Field>
             <Field label="RETRIES">
-              <input className={inputCls} type="number" value={av("retries")} onChange={e => pupdate("retries", parseInt(e.target.value))} />
+              <input className={inputCls} type="number" value={av("retries")} onChange={e => pupdate("retries", e.target.value)} />
             </Field>
           </div>
         </div>
 
         <div className="border border-line rounded-lg bg-bg-panel p-5 mb-4">
           <div className="text-sm text-text mb-3">model routing (blank = use MODEL above)</div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Field label="PLANNER_MODEL">
               <input className={inputCls} value={av("planner_model")} onChange={e => pupdate("planner_model", e.target.value)} />
             </Field>
@@ -163,15 +171,15 @@ export default function SettingsPage() {
           <div className="text-sm text-text mb-3">cost tracking (USD per 1M tokens)</div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="INPUT_COST_PER_1M">
-              <input className={inputCls} type="number" step="0.01" value={av("input_cost_per_1m")} onChange={e => pupdate("input_cost_per_1m", parseFloat(e.target.value))} />
+              <input className={inputCls} type="number" step="0.01" value={av("input_cost_per_1m")} onChange={e => pupdate("input_cost_per_1m", e.target.value)} />
             </Field>
             <Field label="OUTPUT_COST_PER_1M">
-              <input className={inputCls} type="number" step="0.01" value={av("output_cost_per_1m")} onChange={e => pupdate("output_cost_per_1m", parseFloat(e.target.value))} />
+              <input className={inputCls} type="number" step="0.01" value={av("output_cost_per_1m")} onChange={e => pupdate("output_cost_per_1m", e.target.value)} />
             </Field>
           </div>
           <Checkbox label="CONVERT_COST_TO_INR" checked={av("convert_cost_to_inr")} onChange={v => pupdate("convert_cost_to_inr", v)} hint="Show estimated cost in Metrics as ₹ (converted from the USD rates above) instead of $. On by default." />
           <Field label="USD_TO_INR_RATE" hint={!av("convert_cost_to_inr") ? "ignored — CONVERT_COST_TO_INR is off" : "manually set, not live-fetched — SOMA doesn't call an FX API for this"}>
-            <input className={inputCls} type="number" step="0.01" disabled={!av("convert_cost_to_inr")} value={av("usd_to_inr_rate")} onChange={e => pupdate("usd_to_inr_rate", parseFloat(e.target.value))} />
+            <input className={inputCls} type="number" step="0.01" disabled={!av("convert_cost_to_inr")} value={av("usd_to_inr_rate")} onChange={e => pupdate("usd_to_inr_rate", e.target.value)} />
           </Field>
         </div>
 
@@ -186,7 +194,7 @@ export default function SettingsPage() {
             </select>
           </Field>
           <Field label="JSON_REPAIR_ATTEMPTS">
-            <input className={inputCls} type="number" value={av("json_repair_attempts")} onChange={e => pupdate("json_repair_attempts", parseInt(e.target.value))} />
+            <input className={inputCls} type="number" value={av("json_repair_attempts")} onChange={e => pupdate("json_repair_attempts", e.target.value)} />
           </Field>
           <Checkbox label="JSON_STRICT_SCHEMA" checked={av("json_strict_schema")} onChange={v => pupdate("json_strict_schema", v)} hint='Native mode defaults to the loose {"type":"json_object"} contract, which works everywhere including Azure. Only turn this on if your endpoint supports full strict json_schema enforcement.' />
         </div>
@@ -194,20 +202,20 @@ export default function SettingsPage() {
         <div className="border border-line rounded-lg bg-bg-panel p-5 mb-4">
           <div className="text-sm text-text mb-3">execution engine</div>
           <Field label="EXECUTOR_MAX_RETRIES">
-            <input className={inputCls} type="number" value={av("executor_max_retries")} onChange={e => pupdate("executor_max_retries", parseInt(e.target.value))} />
+            <input className={inputCls} type="number" value={av("executor_max_retries")} onChange={e => pupdate("executor_max_retries", e.target.value)} />
           </Field>
           <Field label="RETROSPECT_TOP_K">
-            <input className={inputCls} type="number" value={av("retrospect_top_k")} onChange={e => pupdate("retrospect_top_k", parseInt(e.target.value))} />
+            <input className={inputCls} type="number" value={av("retrospect_top_k")} onChange={e => pupdate("retrospect_top_k", e.target.value)} />
           </Field>
         </div>
 
         <div className="border border-line rounded-lg bg-bg-panel p-5 mb-4">
           <div className="text-sm text-text mb-3">repair ladder</div>
           <Field label="TASK_REPAIR_ATTEMPTS" hint="Once a task exhausts EXECUTOR_MAX_RETRIES, how many times the Repairer may retry-differently/split/give-up before failing it for real.">
-            <input className={inputCls} type="number" value={av("task_repair_attempts")} onChange={e => pupdate("task_repair_attempts", parseInt(e.target.value))} />
+            <input className={inputCls} type="number" value={av("task_repair_attempts")} onChange={e => pupdate("task_repair_attempts", e.target.value)} />
           </Field>
           <Field label="MAX_REPLANS_PER_RUN" hint="If a task's repair gives up, how many times the Planner may automatically revise the rest of the plan for one run.">
-            <input className={inputCls} type="number" value={av("max_replans_per_run")} onChange={e => pupdate("max_replans_per_run", parseInt(e.target.value))} />
+            <input className={inputCls} type="number" value={av("max_replans_per_run")} onChange={e => pupdate("max_replans_per_run", e.target.value)} />
           </Field>
         </div>
 

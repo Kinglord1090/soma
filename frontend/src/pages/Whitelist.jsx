@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
 
-const inputClass = "bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary-dim";
-const editInputClass = "bg-bg-raised border border-line rounded px-2 py-1.5 text-sm text-text focus:outline-none focus:border-secondary-dim";
+const inputClass = "bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary";
+const editInputClass = "bg-bg-raised border border-line rounded px-2 py-1.5 text-sm text-text focus:outline-none focus:border-secondary";
 
 export default function WhitelistPage() {
   const [entries, setEntries] = useState([]);
@@ -28,10 +28,11 @@ export default function WhitelistPage() {
       setForm({ name: "", pattern: "", note: "" });
       await load();
     } catch (err) {
-      setError(err.message.replace(/^\d+\s\w+:\s*/, ""));
+      setError(err.message);
     }
   };
   const remove = async id => {
+    if (!window.confirm("Remove this site from the whitelist?")) return;
     await api.whitelist.remove(id);
     await load();
   };
@@ -53,11 +54,11 @@ export default function WhitelistPage() {
 
       <form onSubmit={add} className="max-w-4xl border border-line rounded-lg bg-bg-panel p-4 mb-6 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="name (optional, e.g. Example Portal)" className={inputClass} />
-          <input value={form.pattern} onChange={e => setForm({ ...form, pattern: e.target.value })} placeholder="example.com, or a start page like https://example.com/app/start" className={inputClass} />
-          <input value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="note (optional)" className={inputClass} />
+          <input aria-label="site name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="name (optional, e.g. Example Portal)" className={inputClass} />
+          <input aria-label="site address" value={form.pattern} onChange={e => setForm({ ...form, pattern: e.target.value })} placeholder="example.com, or a start page like https://example.com/app/start" className={inputClass} />
+          <input aria-label="note" value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} placeholder="note (optional)" className={inputClass} />
         </div>
-        {error && <div className="text-ink-red text-xs">{error}</div>}
+        {error && <div role="alert" className="text-ink-red text-xs">{error}</div>}
         <button type="submit" disabled={!form.pattern.trim()} className="px-4 py-2 rounded-md bg-secondary-dim/40 border border-secondary-dim text-secondary-bright text-sm hover:bg-secondary-dim/60 disabled:opacity-40 transition-colors">
           add to whitelist
         </button>
@@ -70,9 +71,9 @@ export default function WhitelistPage() {
         {entries.map(entry => <div key={entry.id} className="border border-line rounded-lg bg-bg-panel px-4 py-3">
             {editingId === entry.id ? <div className="space-y-2">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                  <input value={edit.name} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="name" className={editInputClass} />
-                  <input value={edit.pattern} onChange={e => setEdit({ ...edit, pattern: e.target.value })} className={editInputClass} />
-                  <input value={edit.note} onChange={e => setEdit({ ...edit, note: e.target.value })} placeholder="note" className={editInputClass} />
+                  <input aria-label="site name" value={edit.name} onChange={e => setEdit({ ...edit, name: e.target.value })} placeholder="name" className={editInputClass} />
+                  <input aria-label="site address" value={edit.pattern} onChange={e => setEdit({ ...edit, pattern: e.target.value })} className={editInputClass} />
+                  <input aria-label="note" value={edit.note} onChange={e => setEdit({ ...edit, note: e.target.value })} placeholder="note" className={editInputClass} />
                 </div>
                 <div className="flex gap-2 text-xs">
                   <button onClick={saveEdit} className="text-secondary-bright hover:underline">save</button>

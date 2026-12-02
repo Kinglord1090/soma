@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, getToken, setToken } from "./api/client.js";
+import { api, getToken, setToken, SESSION_ENDED } from "./api/client.js";
 const AuthContext = createContext(null);
 export function AuthProvider({
   children
@@ -12,6 +12,11 @@ export function AuthProvider({
       return;
     }
     api.auth.me().then(u => setUser(u)).catch(() => setToken(null)).finally(() => setLoading(false));
+  }, []);
+  useEffect(() => {
+    const end = () => setUser(null);
+    window.addEventListener(SESSION_ENDED, end);
+    return () => window.removeEventListener(SESSION_ENDED, end);
   }, []);
   const login = async (username, password) => {
     const res = await api.auth.login(username, password);

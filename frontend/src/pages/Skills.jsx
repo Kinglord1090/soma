@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
-const inputCls = "w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary-dim";
+const inputCls = "w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary";
 export default function SkillsPage() {
   const [skills, setSkills] = useState([]);
   const [draftPrompt, setDraftPrompt] = useState("");
@@ -29,6 +29,7 @@ export default function SkillsPage() {
   };
   const remove = async (id, e) => {
     e.stopPropagation();
+    if (!window.confirm("Delete this skill?")) return;
     await api.skills.remove(id);
     if (openId === id) setOpenId(null);
     load();
@@ -77,7 +78,7 @@ export default function SkillsPage() {
 
       <form onSubmit={requestDraft} className="max-w-4xl border border-line rounded-lg bg-bg-panel p-4 mb-6 space-y-3">
         <div className="text-xs text-text-faint mb-1">describe steps or tools to follow — a draft skill will be created for you to review</div>
-        <textarea value={draftPrompt} onChange={e => setDraftPrompt(e.target.value)} rows={3} placeholder="e.g. when checking a site's uptime, browser_open the URL then browser_read to confirm it loaded..." className={inputCls} />
+        <textarea aria-label="skill description" value={draftPrompt} onChange={e => setDraftPrompt(e.target.value)} rows={3} placeholder="e.g. when checking a site's uptime, browser_open the URL then browser_read to confirm it loaded..." className={inputCls} />
         <button type="submit" disabled={!draftPrompt.trim()} className="px-4 py-2 rounded-md bg-secondary-dim/40 border border-secondary-dim text-secondary-bright text-sm hover:bg-secondary-dim/60 disabled:opacity-40 transition-colors">
           draft skill
         </button>
@@ -85,11 +86,11 @@ export default function SkillsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 max-w-6xl items-start">
         {skills.map(s => <div key={s.id || s.name} className={`border rounded-lg p-4 min-w-0 ${s.approved === false ? "border-ink-orange/60 bg-ink-orange/5" : "border-line bg-bg-panel"}`}>
-            <div className="flex items-center gap-2 mb-1 cursor-pointer" onClick={() => openSkill(s)}>
+            <button type="button" aria-expanded={openId === s.id} className="w-full flex items-center gap-2 mb-1 text-left" onClick={() => openSkill(s)}>
               <span className="text-secondary-bright text-sm flex-1 min-w-0 truncate">{s.name}</span>
               {s.approved === false && <span className="text-[10px] px-1.5 py-0.5 rounded border border-ink-orange/60 text-ink-orange shrink-0">awaiting approval</span>}
-              <span className="text-text-faint text-xs shrink-0">{openId === s.id ? "▾" : "▸"}</span>
-            </div>
+              <span aria-hidden="true" className="text-text-faint text-xs shrink-0">{openId === s.id ? "▾" : "▸"}</span>
+            </button>
             {s.tags?.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">
                 {s.tags.map(t => <span key={t} className="text-[10px] px-1.5 py-0.5 rounded border border-line text-text-faint">{t}</span>)}
               </div>}
@@ -100,9 +101,9 @@ export default function SkillsPage() {
 
             {openId === s.id && <div className="mt-3 pt-3 border-t border-line space-y-2.5" onClick={e => e.stopPropagation()}>
                 {loadingContent ? <div className="text-text-faint text-xs">loading...</div> : <>
-                    <input className={inputCls} value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="title" />
-                    <input className={inputCls} value={editTags} onChange={e => setEditTags(e.target.value)} placeholder="tags, comma separated" />
-                    <textarea className={`${inputCls} font-mono text-xs`} rows={8} value={editBody} onChange={e => setEditBody(e.target.value)} />
+                    <input className={inputCls} value={editTitle} onChange={e => setEditTitle(e.target.value)} aria-label="skill title" placeholder="title" />
+                    <input className={inputCls} value={editTags} onChange={e => setEditTags(e.target.value)} aria-label="skill tags" placeholder="tags, comma separated" />
+                    <textarea className={`${inputCls} font-mono text-xs`} aria-label="skill body" rows={8} value={editBody} onChange={e => setEditBody(e.target.value)} />
                     <div className="flex gap-2">
                       <button onClick={() => save(s.id)} className="px-3 py-1.5 rounded-md bg-secondary-dim/40 border border-secondary-dim text-secondary-bright text-xs hover:bg-secondary-dim/60 transition-colors">
                         {saved ? "saved ✓" : "save"}

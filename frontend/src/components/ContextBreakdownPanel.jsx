@@ -54,17 +54,18 @@ export default function ContextBreakdownPanel({
     pct: reserved / windowTokens * 100
   }];
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={onClose}
+    // A modal <dialog> traps focus, closes on Escape and hands focus back to what opened it.
+    <dialog
+      ref={el => el && !el.open && el.showModal()}
+      aria-label="context window"
+      className="m-auto w-[calc(100%-2rem)] max-w-md border border-line rounded-lg bg-bg-panel text-text shadow-lg p-0 backdrop:bg-black/40"
+      onClose={onClose}
+      onClick={e => e.target === e.currentTarget && onClose()}
     >
-      <div
-        className="w-full max-w-md border border-line rounded-lg bg-bg-panel shadow-lg p-4"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="p-4">
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs text-text-faint uppercase tracking-wide">context window</span>
-        <button onClick={onClose} className="text-text-faint hover:text-text-muted text-sm leading-none">
+        <button onClick={onClose} aria-label="close" className="text-text-faint hover:text-text-muted text-sm leading-none">
           ×
         </button>
       </div>
@@ -118,6 +119,6 @@ export default function ContextBreakdownPanel({
         </button>
       </div>
       </div>
-    </div>
+    </dialog>
   );
 }

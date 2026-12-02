@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
-const inputCls = "w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary-dim";
+const inputCls = "w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary";
 export default function MemoriesPage() {
   const [memories, setMemories] = useState([]);
   const [usage, setUsage] = useState(null);
@@ -27,11 +27,13 @@ export default function MemoriesPage() {
     load();
   };
   const startEdit = async m => {
+    const full = await api.memories.get(m.id); // the list carries no text; saving without it would erase it
     setEditingId(m.id);
-    setTitle(m.title);
-    setBody(m.body || "");
+    setTitle(full.title);
+    setBody(full.body);
   };
   const remove = async id => {
+    if (!window.confirm("Remove this memory?")) return;
     await api.memories.remove(id);
     load();
   };
@@ -46,8 +48,8 @@ export default function MemoriesPage() {
         </p>}
 
       <form onSubmit={save} className="max-w-4xl border border-line rounded-lg bg-bg-panel p-4 mb-6 space-y-3">
-        <input value={title} onChange={e => setTitle(e.target.value)} placeholder="title" className={inputCls} />
-        <textarea value={body} onChange={e => setBody(e.target.value)} placeholder="short note..." rows={3} className={inputCls} />
+        <input value={title} onChange={e => setTitle(e.target.value)} aria-label="memory title" placeholder="title" className={inputCls} />
+        <textarea value={body} onChange={e => setBody(e.target.value)} aria-label="memory text" placeholder="short note..." rows={3} className={inputCls} />
         <button type="submit" disabled={!title.trim()} className="px-4 py-2 rounded-md bg-secondary-dim/40 border border-secondary-dim text-secondary-bright text-sm hover:bg-secondary-dim/60 disabled:opacity-40 transition-colors">
           {editingId ? "save" : "add memory"}
         </button>

@@ -113,8 +113,12 @@ async def drop_older_context(db: AsyncSession, chat: Chat) -> None:
     await db.commit()
 
 
-def assemble_memories(memories_dir: str) -> str:
-    text = load_all_memories(memories_dir)
+async def assemble_memories(db: AsyncSession, memories_dir: str, user_id: str) -> str:
+    from app.models import Memory
+
+    # Other users' files are left out; hand-written files that no account owns are still read.
+    others = (await db.execute(select(Memory.file_path).where(Memory.user_id != user_id))).scalars().all()
+    text = load_all_memories(memories_dir, exclude=frozenset(others))
     return text or "(no memories saved)"
 
 
@@ -157,7 +161,7 @@ async def list_whitelist_for_context(db: AsyncSession, user_id: str) -> str:
 async def assemble_context(db: AsyncSession, chat: Chat, prompt: str) -> AssembledContext:
     settings = get_settings()
     chat_history = await assemble_chat_history(db, chat)
-    memories_text = assemble_memories(settings.memories_dir)
+    memories_text = await assemble_memories(db, settings.memories_dir, chat.user_id)
     skills = search_skills(settings.skills_dir, prompt)
     retrospects = search_retrospects(settings.retrospects_dir, prompt)
     tools = select_tools()
@@ -176,7 +180,7 @@ async def context_breakdown(db: AsyncSession, chat: Chat, prompt: str = "") -> d
     settings = get_settings()
     from app.tools.registry import tools_listing_for_prompt
 
-    memories_text = assemble_memories(settings.memories_dir)
+    memories_text = await assemble_memories(db, settings.memories_dir, chat.user_id)
     skills = search_skills(settings.skills_dir, prompt)
     retrospects = search_retrospects(settings.retrospects_dir, prompt)
     whitelist_text = await list_whitelist_for_context(db, chat.user_id)

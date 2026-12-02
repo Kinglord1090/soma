@@ -49,6 +49,7 @@ export default function RetrospectsPage() {
     api.retrospects.tags().then(setAllTags);
   };
   const remove = async fileNumber => {
+    if (!window.confirm("Delete this retrospect?")) return;
     await api.retrospects.delete(fileNumber);
     if (selected === fileNumber) {
       setSelected(null);
@@ -56,8 +57,8 @@ export default function RetrospectsPage() {
     }
     await load();
   };
-  return <div className="h-full flex">
-      <div className="w-96 shrink-0 border-r border-line overflow-y-auto p-4">
+  return <div className="h-full flex flex-col md:flex-row">
+      <div className="max-h-[50%] md:max-h-none w-full md:w-96 shrink-0 border-b md:border-b-0 md:border-r border-line overflow-y-auto p-4">
         <h1 className="text-lg text-secondary-bright mb-1">retrospects</h1>
         <p className="text-text-faint text-xs mb-3">compressed experience — only the lessons worth keeping</p>
 
@@ -86,7 +87,7 @@ export default function RetrospectsPage() {
                     </span>)}
                 </div>
               </button>
-              <button onClick={() => remove(r.file_number)} title="delete retrospect" className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-text-faint hover:text-ink-red text-xs">
+              <button onClick={() => remove(r.file_number)} title="delete retrospect" aria-label={`delete retrospect ${r.file_number}`} className="reveal absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-text-faint hover:text-ink-red text-xs">
                 ×
               </button>
             </div>)}
@@ -97,7 +98,7 @@ export default function RetrospectsPage() {
           </button>}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 min-w-0 min-h-0 overflow-y-auto p-6">
         {selected ? <div className="max-w-4xl">
             <div className="flex items-center gap-2 mb-4">
               <button onClick={() => setEditing(e => !e)} className="text-xs px-3 py-1.5 rounded border border-secondary-dim text-secondary-bright hover:bg-secondary-dim/20">
@@ -108,11 +109,11 @@ export default function RetrospectsPage() {
             {editing && <div className="border border-line rounded-lg bg-bg-panel p-4 mb-5 space-y-3">
                 <div>
                   <div className="text-xs text-text-faint mb-1">reusable lesson</div>
-                  <textarea value={editLesson} onChange={e => setEditLesson(e.target.value)} rows={3} className="w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text focus:outline-none focus:border-secondary-dim" />
+                  <textarea aria-label="reusable lesson" value={editLesson} onChange={e => setEditLesson(e.target.value)} rows={3} className="w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text focus:outline-none focus:border-secondary" />
                 </div>
                 <div>
                   <div className="text-xs text-text-faint mb-1">tags (comma separated)</div>
-                  <input value={editTags} onChange={e => setEditTags(e.target.value)} list="tag-suggestions" className="w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text focus:outline-none focus:border-secondary-dim" />
+                  <input aria-label="tags" value={editTags} onChange={e => setEditTags(e.target.value)} list="tag-suggestions" className="w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text focus:outline-none focus:border-secondary" />
                   <datalist id="tag-suggestions">
                     {allTags.map(({
                 tag

@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete as sa_delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import database
 from app.config import get_settings
 from app.database import get_db
 from app.models import Chat, PlanVersion, Run, RunTrigger, ScheduledJob, TaskRecord, TaskStatus, ToolCall, ValidationAttempt
@@ -28,6 +29,13 @@ def _title_from_prompt(prompt: str, max_len: int = 48) -> str:
     if last_space > max_len * 0.5:
         truncated = truncated[:last_space]
     return truncated.rstrip(",.;:") + "…"
+
+
+async def _own_chat(db: AsyncSession, chat_id: str, user) -> Chat:
+    chat = await db.get(Chat, chat_id)
+    if not chat or chat.user_id != user.id:
+        raise HTTPException(404, "chat not found")
+    return chat
 
 
 class SendMessageIn(BaseModel):
@@ -78,9 +86,9 @@ async def rename_chat(chat_id: str, body: ChatRenameIn, user=Depends(get_current
 
 
 @router.get("/{chat_id}")
-async def get_chat(chat_id: str, db: AsyncSession = Depends(get_db)):
-    chat = await db.get(Chat, chat_id)
-    if not chat or chat.is_deleted:
+async def get_chat(chat_id: str, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    chat = await _own_chat(db, chat_id, user)
+    if chat.is_deleted:
         raise HTTPException(404, "chat not found")
     return ChatOut(id=chat.id, title=chat.title, is_summarized=chat.is_summarized)
 
@@ -112,7 +120,8 @@ async def _hard_delete_chat(db: AsyncSession, chat_id: str) -> None:
 
 
 @router.get("/{chat_id}/messages")
-async def get_messages(chat_id: str, db: AsyncSession = Depends(get_db)):
+async def get_messages(chat_id: str, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    await _own_chat(db, chat_id, user)
     result = await db.execute(select(Run).where(Run.chat_id == chat_id).order_by(Run.created_at))
     messages = []
     for r in result.scalars().all():
@@ -159,7 +168,8 @@ async def cancel(chat_id: str, run_id: str, user=Depends(get_current_user), db: 
 
 
 @router.post("/{chat_id}/respond")
-async def respond(chat_id: str, body: RespondByChatIn, db: AsyncSession = Depends(get_db)):
+async def respond(chat_id: str, body: RespondByChatIn, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    await _own_chat(db, chat_id, user)
     stmt = (
         select(TaskRecord).join(Run, TaskRecord.run_id == Run.id)
         .where(Run.chat_id == chat_id, TaskRecord.task_index == body.task_id, TaskRecord.status == TaskStatus.awaiting_input)
@@ -177,10 +187,8 @@ async def respond(chat_id: str, body: RespondByChatIn, db: AsyncSession = Depend
 
 
 @router.get("/{chat_id}/context-usage")
-async def context_usage(chat_id: str, db: AsyncSession = Depends(get_db)):
-    chat = await db.get(Chat, chat_id)
-    if not chat:
-        raise HTTPException(404, "chat not found")
+async def context_usage(chat_id: str, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    chat = await _own_chat(db, chat_id, user)
 
     chat_history_text = await assemble_chat_history(db, chat)
     used_tokens = estimate_tokens(chat_history_text)
@@ -206,10 +214,8 @@ async def context_text(chat_id: str, user=Depends(get_current_user), db: AsyncSe
 
 
 @router.get("/{chat_id}/context-breakdown")
-async def context_breakdown_endpoint(chat_id: str, db: AsyncSession = Depends(get_db)):
-    chat = await db.get(Chat, chat_id)
-    if not chat:
-        raise HTTPException(404, "chat not found")
+async def context_breakdown_endpoint(chat_id: str, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    chat = await _own_chat(db, chat_id, user)
 
     return await context_breakdown(db, chat)
 
@@ -232,7 +238,11 @@ async def summarize_chat(chat_id: str, user=Depends(get_current_user), db: Async
 
 
 @router.get("/{chat_id}/stream")
-async def stream_chat(chat_id: str):
+async def stream_chat(chat_id: str, token: str = ""):
+    # EventSource can't send headers, so the token arrives in the query. The session is opened by hand
+    # so it is released before the stream starts instead of being held for as long as the tab is open.
+    async with database.SessionLocal() as db:
+        await _own_chat(db, chat_id, await get_current_user(token or None, db))
     return StreamingResponse(
         sse.stream(chat_id),
         media_type="text/event-stream",

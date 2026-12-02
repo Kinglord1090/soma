@@ -31,7 +31,9 @@ function renderInline(text, keyPrefix) {
       nodes.push(<strong key={key} className="text-text font-semibold">{token.slice(2, -2)}</strong>);
     } else if (token.startsWith("[")) {
       const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-      nodes.push(<a key={key} href={linkMatch[2]} target="_blank" rel="noreferrer" className="text-secondary-bright underline hover:text-secondary-bright">
+      // The text comes from a model that reads web pages, so only web and mail links are made clickable.
+      const href = /^(https?:|mailto:)/i.test(linkMatch[2].trim()) ? linkMatch[2].trim() : undefined;
+      nodes.push(<a key={key} href={href} target="_blank" rel="noreferrer" className="text-secondary-bright underline hover:text-secondary-bright">
           {linkMatch[1]}
         </a>);
     } else if (token.startsWith("*")) {

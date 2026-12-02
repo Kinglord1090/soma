@@ -437,15 +437,53 @@ async def test_summarize_and_drop_endpoints(client):
     summarized = await client.post(f"/api/chats/{chat_id}/summarize", headers=auth)
     assert summarized.status_code == 200 and summarized.json()["runs_summarized"] == 0  # nothing to compact yet
     assert summarized.json()["reason"] == "nothing_to_summarize"
-    usage = (await client.get(f"/api/chats/{chat_id}/context-usage")).json()
+    usage = (await client.get(f"/api/chats/{chat_id}/context-usage", headers=auth)).json()
     assert usage["is_summarized"] is False
 
     assert (await client.post(f"/api/chats/{chat_id}/drop-older-context", headers=auth)).status_code == 200
-    assert (await client.get(f"/api/chats/{chat_id}/context-usage")).json()["has_dropped_older_context"] is True
+    assert (await client.get(f"/api/chats/{chat_id}/context-usage", headers=auth)).json()["has_dropped_older_context"] is True
 
     other = await client.post("/api/auth/register", json={"username": "someoneelse", "password": "longenough1"})
     intruder = {"Authorization": f"Bearer {other.json()['access_token']}"}
     assert (await client.post(f"/api/chats/{chat_id}/summarize", headers=intruder)).status_code == 404
+
+
+async def test_chats_history_and_memories_are_private_to_their_owner(client, tmp_path, monkeypatch):
+    from app.routers import memories as memories_router
+
+    monkeypatch.setattr(memories_router.settings, "memories_dir", str(tmp_path / "memories"))
+
+    async def register(name):
+        r = await client.post("/api/auth/register", json={"username": name, "password": "longenough1"})
+        return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    owner, other = await register("owner_a"), await register("intruder_b")
+    chat_id = (await client.post("/api/chats", json={"title": "secret"}, headers=owner)).json()["id"]
+    for path in ("", "/messages", "/context-usage", "/context-breakdown", "/stream"):
+        assert (await client.get(f"/api/chats/{chat_id}{path}")).status_code == 401, path
+    for path in ("", "/messages", "/context-usage", "/context-breakdown"):
+        assert (await client.get(f"/api/chats/{chat_id}{path}", headers=other)).status_code == 404, path
+    answer = {"task_id": 1, "kind": "confirmation", "approved": True}
+    assert (await client.post(f"/api/chats/{chat_id}/respond", json=answer, headers=other)).status_code == 404
+    assert (await client.get("/api/history/runs")).status_code == 401
+    assert (await client.get("/api/history/search?q=a")).status_code == 401
+
+    # Equal titles stay separate memories, and the text comes back for editing.
+    ids = [(await client.post("/api/memories", json={"title": "a/b → c", "body": body}, headers=owner)).json()["id"]
+           for body in ("first ✓", "second")]
+    assert (await client.get(f"/api/memories/{ids[0]}", headers=owner)).json()["body"] == "first ✓"
+    assert (await client.get(f"/api/memories/{ids[0]}", headers=other)).status_code == 404
+    assert (await client.get("/api/memories/usage-hint", headers=owner)).json()["total_chars"] == 13
+
+    from app.database import get_db
+    from app.main import app
+    from app.runtime.context import assemble_memories
+
+    async for s in app.dependency_overrides[get_db]():
+        mine, theirs = [(await client.get("/api/auth/me", headers=h)).json()["id"] for h in (owner, other)]
+        directory = memories_router.settings.memories_dir
+        assert "second" in await assemble_memories(s, directory, mine)
+        assert "second" not in await assemble_memories(s, directory, theirs)
 
 
 async def test_summarize_never_makes_the_history_bigger(db):

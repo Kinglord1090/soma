@@ -34,7 +34,7 @@ export default function ToolsPage() {
         read-only reference of what's actually available and what each one does.
       </p>
 
-      <input value={query} onChange={e => setQuery(e.target.value)} placeholder="filter by name or description..." className="max-w-md w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary-dim mb-6" />
+      <input aria-label="filter tools" value={query} onChange={e => setQuery(e.target.value)} placeholder="filter by name or description..." className="max-w-md w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary mb-6" />
 
       {loading && <div className="text-text-faint text-sm">loading...</div>}
       {!loading && visible.length === 0 && <div className="text-text-faint text-sm">no tools match "{query}"</div>}

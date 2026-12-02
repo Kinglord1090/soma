@@ -4,7 +4,8 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import PlanVersion, Run, TaskRecord
+from app.models import Chat, PlanVersion, Run, TaskRecord, User
+from app.routers.auth import get_current_user
 
 router = APIRouter(prefix="/api/history", tags=["history"])
 
@@ -67,27 +68,32 @@ async def _serialize_run(db: AsyncSession, run: Run) -> dict:
     }
 
 
+def _runs_of(user: User):
+    return select(Run).join(Chat, Run.chat_id == Chat.id).where(Chat.user_id == user.id)
+
+
 @router.get("/runs")
-async def list_runs(chat_id: str | None = None, limit: int = 30, offset: int = 0, db: AsyncSession = Depends(get_db)):
-    stmt = select(Run).order_by(Run.created_at.desc()).limit(limit).offset(offset)
+async def list_runs(chat_id: str | None = None, limit: int = 30, offset: int = 0,
+                    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    stmt = _runs_of(user).order_by(Run.created_at.desc()).limit(limit).offset(offset)
     if chat_id:
-        stmt = select(Run).where(Run.chat_id == chat_id).order_by(Run.created_at.desc()).limit(limit).offset(offset)
+        stmt = stmt.where(Run.chat_id == chat_id)
     result = await db.execute(stmt)
     return [await _serialize_run(db, r) for r in result.scalars().all()]
 
 
 @router.get("/runs/{run_id}")
-async def get_run(run_id: str, db: AsyncSession = Depends(get_db)):
-    run = await db.get(Run, run_id)
+async def get_run(run_id: str, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    run = (await db.execute(_runs_of(user).where(Run.id == run_id))).scalars().first()
     if not run:
         return None
     return await _serialize_run(db, run)
 
 
 @router.get("/search")
-async def search(q: str, db: AsyncSession = Depends(get_db)):
+async def search(q: str, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     like = f"%{q}%"
-    result = await db.execute(select(Run).where(or_(Run.prompt.ilike(like), Run.final_answer.ilike(like))).limit(30))
+    result = await db.execute(_runs_of(user).where(or_(Run.prompt.ilike(like), Run.final_answer.ilike(like))).limit(30))
     runs = result.scalars().all()
     messages = []
     for r in runs:

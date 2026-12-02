@@ -23,7 +23,7 @@ def write_file(workspace_root: str, path: str, content: str, mode: str = "overwr
     try:
         target = resolve_in_workspace(workspace_root, path)
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(target, "a" if mode == "append" else "w") as f:
+        with open(target, "a" if mode == "append" else "w", encoding="utf-8") as f:
             f.write(content)
         return ToolResult(True, f"wrote {len(content)} bytes to {path}")
     except Exception as e:

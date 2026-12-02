@@ -61,6 +61,7 @@ export default function ChatPage() {
   const chatIdRef = useRef(activeChatId);
   chatIdRef.current = activeChatId;
   const chatCreation = useRef(null);
+  const chatCount = useRef(0);
   const justCreatedChatRef = useRef(null);
   const orphans = useRef(new Map());
   const orphanTimer = useRef(null);
@@ -72,14 +73,17 @@ export default function ChatPage() {
 
   // ---- chat list ----
   const refreshChats = useCallback(async () => {
-    const list = await api.chats.list(CHAT_PAGE_SIZE, 0);
+    const limit = Math.max(CHAT_PAGE_SIZE, chatCount.current); // keep the pages already loaded
+    const list = await api.chats.list(limit, 0);
+    chatCount.current = list.length;
     setChats(list);
-    setChatsHasMore(list.length === CHAT_PAGE_SIZE);
+    setChatsHasMore(list.length === limit);
   }, []);
   const loadMoreChats = async () => {
     setChatsLoadingMore(true);
     try {
       const more = await api.chats.list(CHAT_PAGE_SIZE, chats.length);
+      chatCount.current = chats.length + more.length;
       setChats(prev => [...prev, ...more]);
       setChatsHasMore(more.length === CHAT_PAGE_SIZE);
     } finally {
@@ -109,6 +113,9 @@ export default function ChatPage() {
     orphans.current.clear();
     clearTimeout(orphanTimer.current);
     if (!activeChatId) {
+      setInput("");
+      lastPrompt.current = "";
+      setContextBreakdown(null);
       setMessages([]);
       commitRuns([]);
       setContextUsage(null);
@@ -124,8 +131,11 @@ export default function ChatPage() {
     setMessages([]);
     commitRuns([]);
     setContextUsage(null);
+    setContextBreakdown(null);
     setBreakdownOpen(false);
     setLoadedChatId(null);
+    setInput(""); // switching chats starts from a clean slate
+    lastPrompt.current = "";
     stickToBottom.current = true;
     resync(activeChatId).then(() => {
       if (chatIdRef.current === activeChatId) setLoadedChatId(activeChatId);
@@ -262,7 +272,6 @@ export default function ChatPage() {
     const clientId = newClientId();
     lastPrompt.current = content;
     setInput("");
-    if (inputRef.current) inputRef.current.style.height = "auto";
     stickToBottom.current = true;
     setMessages(prev => [...prev, { id: `tmp-${clientId}`, clientId, role: "user", content, created_at: new Date().toISOString() }]);
     commitRuns(prev => [...prev, newRun(clientId)]);
@@ -347,6 +356,14 @@ export default function ChatPage() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   };
 
+  // Sized from the value, so recalled, picked and cleared text fit as well as typed text.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (input) el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [input]);
+
   const fillInput = text => {
     setInput(text);
     inputRef.current?.focus();
@@ -354,6 +371,7 @@ export default function ChatPage() {
   const onComposerKey = e => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      if (e.nativeEvent.isComposing || e.keyCode === 229) return; // Enter is confirming IME text
       handleSend();
     } else if (e.key === "ArrowUp" && !input && lastPrompt.current) {
       e.preventDefault();
@@ -369,7 +387,7 @@ export default function ChatPage() {
       <ChatList chats={chats} activeChatId={activeChatId} onSelect={id => setParams({ c: id })} onNew={handleNew} onDelete={handleDelete} onRename={handleRename} hasMore={chatsHasMore} onLoadMore={loadMoreChats} loadingMore={chatsLoadingMore} />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {activeChatId && <div className="shrink-0 border-b border-line px-6 py-2.5 flex items-center justify-between gap-4">
+        {activeChatId && <div className="shrink-0 border-b border-line px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <div className="flex items-center gap-2 min-w-0">
               <div className="text-sm text-text-muted truncate">{activeChatTitle || "New Chat"}</div>
               <span title={connected ? "live updates connected" : "reconnecting..."} className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${connected ? "bg-accent-green" : "bg-accent-orange animate-pulse"}`} />
@@ -379,14 +397,14 @@ export default function ChatPage() {
                 <ContextUsageBar usage={contextUsage} onToggleBreakdown={toggleBreakdown} breakdownOpen={breakdownOpen} />
                 {breakdownOpen && <ContextBreakdownPanel breakdown={contextBreakdown} onSummarize={summarizeChat} onDropOlderContext={dropOlderContext} onCopyContext={copyContext} onClose={() => setBreakdownOpen(false)} />}
               </>}
-            <div className="text-xs text-text-faint flex items-center gap-1.5 shrink-0">
+            <div className="hidden sm:flex text-xs text-text-faint items-center gap-1.5 shrink-0">
               <Icon className="text-secondary-bright">⛁</Icon>
               {totalIn.toLocaleString()}/{totalOut.toLocaleString()} tokens
             </div>
           </div>}
 
         <div className="relative flex-1 min-h-0">
-          <div ref={scrollRef} onScroll={onScroll} className="h-full overflow-y-auto px-6 py-5 space-y-3">
+          <div ref={scrollRef} onScroll={onScroll} className="h-full overflow-y-auto px-3 sm:px-6 py-5 space-y-3">
             {isLoadingChat && <div className="space-y-3 animate-pulse" aria-label="loading chat">
                 <div className="ml-auto h-9 w-1/3 rounded-lg bg-bg-raised" />
                 <div className="h-14 w-2/3 rounded-lg bg-bg-panel border border-line" />
@@ -431,11 +449,7 @@ export default function ChatPage() {
         <div className="border-t border-line p-4">
           <div className="max-w-4xl mx-auto">
             <div className="flex items-end gap-2">
-              <textarea ref={inputRef} value={input} onChange={e => {
-              setInput(e.target.value);
-              e.target.style.height = "auto";
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 200)}px`;
-            }} onKeyDown={onComposerKey} placeholder="describe what you want SOMA to do..." rows={1} autoFocus autoComplete="off" autoCorrect="off" spellCheck="false" className="flex-1 resize-none bg-bg-raised border border-line rounded-md px-3 py-2.5 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary-dim" />
+              <textarea ref={inputRef} value={input} aria-label="message SOMA" onChange={e => setInput(e.target.value)} onKeyDown={onComposerKey} placeholder="describe what you want SOMA to do..." rows={1} autoFocus autoComplete="off" autoCorrect="off" spellCheck="false" className="flex-1 min-w-0 resize-none bg-bg-raised border border-line rounded-md px-3 py-2.5 text-sm text-text placeholder:text-text-faint placeholder:whitespace-nowrap placeholder:overflow-hidden focus:outline-none focus:border-secondary" />
               <button onClick={handleSend} disabled={!input.trim()} className="px-4 py-2.5 rounded-md bg-secondary-dim/40 border border-secondary-dim text-secondary-bright text-sm hover:bg-secondary-dim/60 disabled:opacity-40 transition-colors">
                 send
               </button>

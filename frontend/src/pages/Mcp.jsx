@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client.js";
 import { useToast } from "../components/Toasts.jsx";
 import { allowListAfterToggle, emptyForm, formFromServer, serverPayload } from "../mcpForm.js";
@@ -10,7 +10,7 @@ const STATE_DOT = {
   disabled: "bg-text-faint",
 };
 
-const inputClass = "w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary-dim";
+const inputClass = "w-full bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary";
 const smallButton = "text-xs text-text-faint hover:text-secondary-bright transition-colors";
 
 function ServerCard({ server, canManage, onChange, onEdit }) {
@@ -32,7 +32,7 @@ function ServerCard({ server, canManage, onChange, onEdit }) {
       if (success) toast(success, "success");
       await onChange();
     } catch (err) {
-      toast(err.message.replace(/^\d+\s[^:]*:\s*/, ""), "error");
+      toast(err.message, "error");
     }
   };
 
@@ -43,7 +43,7 @@ function ServerCard({ server, canManage, onChange, onEdit }) {
         <span className="text-[10px] uppercase tracking-wide text-text-faint border border-line rounded px-1.5 py-0.5">{server.state}</span>
         <code className="text-xs text-text-faint truncate max-w-md">{[server.command, ...server.args].join(" ")}</code>
         <span className="flex-1" />
-        {tools.length > 0 && <button onClick={() => setOpen(o => !o)} className={smallButton}>
+        {tools.length > 0 && <button onClick={() => setOpen(o => !o)} aria-expanded={open} className={smallButton}>
             {exposedCount}/{tools.length} tools {open ? "▾" : "▸"}
           </button>}
         {canManage && <>
@@ -83,7 +83,7 @@ function ServerForm({ form, setForm, editing, onSaved, onCancel }) {
     try {
       setTestResult(await api.mcp.test(serverPayload(form)));
     } catch (err) {
-      setTestResult({ ok: false, error: err.message.replace(/^\d+\s[^:]*:\s*/, "") });
+      setTestResult({ ok: false, error: err.message });
     } finally {
       setBusy(false);
     }
@@ -97,7 +97,7 @@ function ServerForm({ form, setForm, editing, onSaved, onCancel }) {
       setTestResult(null);
       onSaved();
     } catch (err) {
-      toast(err.message.replace(/^\d+\s[^:]*:\s*/, ""), "error");
+      toast(err.message, "error");
     } finally {
       setBusy(false);
     }
@@ -106,16 +106,16 @@ function ServerForm({ form, setForm, editing, onSaved, onCancel }) {
   return <form onSubmit={save} className="border border-line rounded-lg bg-bg-panel p-4 space-y-3">
       <div className="text-xs text-text-faint uppercase tracking-wide">{editing ? `edit ${form.name}` : "add a server"}</div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <input value={form.name} onChange={set("name")} disabled={editing} placeholder="name (letters, digits, - and _)" className={inputClass} />
-        <input value={form.command} onChange={set("command")} placeholder="command, e.g. node or python" className={inputClass} />
-        <textarea value={form.args} onChange={set("args")} rows={3} placeholder={"arguments, one per line\nserver.js\n--port=3000"} className={`${inputClass} font-mono text-xs`} />
-        <textarea value={form.env} onChange={set("env")} rows={3} placeholder={"environment, KEY=value per line\nAPI_TOKEN=..."} className={`${inputClass} font-mono text-xs`} />
+        <input value={form.name} onChange={set("name")} disabled={editing} aria-label="server name" placeholder="name (letters, digits, - and _)" className={inputClass} />
+        <input value={form.command} onChange={set("command")} aria-label="command" placeholder="command, e.g. node or python" className={inputClass} />
+        <textarea value={form.args} onChange={set("args")} rows={3} aria-label="arguments, one per line" placeholder={"arguments, one per line\nserver.js\n--port=3000"} className={`${inputClass} font-mono text-xs`} />
+        <textarea value={form.env} onChange={set("env")} rows={3} aria-label="environment variables" placeholder={"environment, KEY=value per line\nAPI_TOKEN=..."} className={`${inputClass} font-mono text-xs`} />
       </div>
       {editing && <p className="text-[11px] text-text-faint">saved secrets are never shown; leave a value blank to keep it.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-xs text-text-faint">
           call timeout (s)
-          <input value={form.timeout} onChange={set("timeout")} className="w-20 bg-bg-raised border border-line rounded px-2 py-1 text-xs text-text focus:outline-none focus:border-secondary-dim" />
+          <input value={form.timeout} onChange={set("timeout")} className="w-20 bg-bg-raised border border-line rounded px-2 py-1 text-xs text-text focus:outline-none focus:border-secondary" />
         </label>
         <span className="flex-1" />
         <button type="button" onClick={test} disabled={!ready || busy} className="px-3 py-1.5 rounded-md border border-line text-xs text-text-muted hover:border-secondary-dim hover:text-secondary-bright disabled:opacity-40 transition-colors">
@@ -146,10 +146,11 @@ export default function McpPage() {
     load();
   }, []);
 
+  const formRef = useRef(null);
   const startEdit = server => {
     setForm(formFromServer(server));
     setEditing(true);
-    window.scrollTo?.(0, 0);
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: "nearest" }));
   };
   const finishForm = () => {
     setForm(emptyForm());
@@ -171,7 +172,7 @@ export default function McpPage() {
         {loading && <div className="text-text-faint text-sm">loading...</div>}
         {!loading && data.servers.length === 0 && <div className="text-text-faint text-sm">no MCP servers connected yet.</div>}
         {data.servers.map(server => <ServerCard key={server.name} server={server} canManage={data.can_manage} onChange={load} onEdit={startEdit} />)}
-        {data.can_manage && <ServerForm form={form} setForm={setForm} editing={editing} onSaved={finishForm} onCancel={finishForm} />}
+        {data.can_manage && <div ref={formRef}><ServerForm form={form} setForm={setForm} editing={editing} onSaved={finishForm} onCancel={finishForm} /></div>}
       </div>
     </div>;
 }

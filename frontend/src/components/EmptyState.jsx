@@ -6,14 +6,14 @@ const STARTERS = [
 ];
 
 export default function EmptyState({ onPick }) {
-  return <div className="h-full flex flex-col items-center justify-center text-center px-6 animate-fade-up">
-      <div className="flex items-center gap-3 text-secondary-bright text-6xl font-bold tracking-tight select-none">
+  return <div className="min-h-full flex flex-col items-center justify-center text-center sm:px-6 animate-fade-up">
+      <div className="flex items-center gap-3 text-secondary-bright text-4xl sm:text-6xl font-bold tracking-tight select-none">
         SOMA
         <span className="w-2.5 h-2.5 rounded-full bg-secondary animate-soma-pulse" />
       </div>
       <p className="mt-3 text-sm text-text-muted">what shall we get done?</p>
       <div className="mt-8 flex flex-wrap justify-center gap-2 max-w-2xl">
-        {STARTERS.map(text => <button key={text} onClick={() => onPick(text)} className="px-3.5 py-2 rounded-full border border-line text-xs text-text-muted hover:border-secondary-dim hover:text-secondary-bright hover:bg-secondary/10 transition-colors">
+        {STARTERS.map(text => <button key={text} onClick={() => onPick(text)} className="px-3.5 py-2 rounded-2xl sm:rounded-full border border-line text-xs text-text-muted hover:border-secondary-dim hover:text-secondary-bright hover:bg-secondary/10 transition-colors">
             {text}
           </button>)}
       </div>

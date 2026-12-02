@@ -1,4 +1,6 @@
 """Create, edit and delete the user's standing memories."""
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,7 +27,8 @@ async def list_memories(user: User = Depends(get_current_user), db: AsyncSession
 @router.post("", response_model=MemoryOut)
 async def create_memory(body: MemoryIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     lib = MdLibrary(settings.memories_dir)
-    filename = f"{user.id}-{body.title.lower().replace(' ', '-')[:40]}.md"
+    # Not derived from the title: equal titles would share one file, and a "/" would break the path.
+    filename = f"{user.id}-{uuid.uuid4().hex[:12]}.md"
     lib.save(filename, body.title, [], body.body)
     mem = Memory(user_id=user.id, title=body.title, file_path=filename, char_count=len(body.body))
     db.add(mem)
@@ -61,3 +64,11 @@ async def usage_hint(user: User = Depends(get_current_user), db: AsyncSession = 
     result = await db.execute(select(Memory).where(Memory.user_id == user.id))
     total = sum(m.char_count for m in result.scalars().all())
     return {"total_chars": total, "recommended_max": RECOMMENDED_MAX_TOTAL_CHARS, "over_limit": total > RECOMMENDED_MAX_TOTAL_CHARS}
+
+
+@router.get("/{memory_id}")
+async def get_memory(memory_id: str, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    mem = await db.get(Memory, memory_id)
+    if not mem or mem.user_id != user.id:
+        raise HTTPException(404, "memory not found")
+    return {"title": mem.title, "body": MdLibrary(settings.memories_dir).load(mem.file_path).body}

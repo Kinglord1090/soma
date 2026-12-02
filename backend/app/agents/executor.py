@@ -84,7 +84,7 @@ class Executor:
         self.workspace_root = workspace_root
         os.makedirs(self.workspace_root, exist_ok=True)
         self._path_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
-        with open(os.path.join(os.path.dirname(__file__), "prompts", "executor.md")) as f:
+        with open(os.path.join(os.path.dirname(__file__), "prompts", "executor.md"), encoding="utf-8") as f:
             self.system_prompt = f.read()
 
     async def _run_blocking(self, name: str, args: dict, lock_path: str | None = None) -> dict:

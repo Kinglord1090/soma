@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.database import get_db
 from app.memory.library import MdLibrary
-from app.models import PlanVersion, Run, ScheduledJob, SkillRecord, TaskRecord, ToolCall, User, UserSettings
+from app.models import Chat, PlanVersion, Run, ScheduledJob, SkillRecord, TaskRecord, ToolCall, User, UserSettings
 from app.routers.auth import get_current_user
 
 router = APIRouter(prefix="/api/metrics", tags=["metrics"])
@@ -31,12 +31,14 @@ async def _cost_rates(db: AsyncSession, user_id: str) -> tuple[float, float, boo
 
 @router.get("/summary")
 async def summary(days: int = 14, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    tasks = (await db.execute(select(TaskRecord))).scalars().all()
-    runs = (await db.execute(select(Run))).scalars().all()
-    tool_calls = (await db.execute(select(ToolCall))).scalars().all()
-    plan_versions = (await db.execute(select(PlanVersion))).scalars().all()
+    run_ids = select(Run.id).join(Chat, Run.chat_id == Chat.id).where(Chat.user_id == user.id)
+    task_ids = select(TaskRecord.id).where(TaskRecord.run_id.in_(run_ids))
+    tasks = (await db.execute(select(TaskRecord).where(TaskRecord.run_id.in_(run_ids)))).scalars().all()
+    runs = (await db.execute(select(Run).where(Run.id.in_(run_ids)))).scalars().all()
+    tool_calls = (await db.execute(select(ToolCall).where(ToolCall.task_id.in_(task_ids)))).scalars().all()
+    plan_versions = (await db.execute(select(PlanVersion).where(PlanVersion.run_id.in_(run_ids)))).scalars().all()
     skills = (await db.execute(select(SkillRecord))).scalars().all()
-    scheduled_jobs = (await db.execute(select(ScheduledJob))).scalars().all()
+    scheduled_jobs = (await db.execute(select(ScheduledJob).where(ScheduledJob.user_id == user.id))).scalars().all()
 
     total_prompt_tokens = sum(t.prompt_tokens for t in tasks)
     total_completion_tokens = sum(t.completion_tokens for t in tasks)

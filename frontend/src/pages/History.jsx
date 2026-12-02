@@ -80,7 +80,7 @@ export default function HistoryPage() {
       <p className="text-text-faint text-xs mb-4">complete execution record — nothing disappears</p>
 
       <form onSubmit={runSearch} className="max-w-4xl flex gap-2 mb-5">
-        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="search messages and prompts..." className="flex-1 bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary-dim" />
+        <input aria-label="search history" value={query} onChange={e => setQuery(e.target.value)} placeholder="search messages and prompts..." className="flex-1 bg-bg-raised border border-line rounded-md px-3 py-2 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-secondary" />
         <button type="submit" className="px-4 py-2 rounded-md border border-secondary-dim text-secondary-bright text-sm hover:bg-secondary-dim/20">
           {searching ? "..." : "search"}
         </button>
@@ -121,11 +121,11 @@ export default function HistoryPage() {
         {runs.map(run => {
         const isOpen = expanded === run.id;
         return <div key={run.id} className="border border-line rounded-lg bg-bg-panel">
-              <button onClick={() => setExpanded(isOpen ? null : run.id)} className="w-full text-left px-4 py-3 flex items-center gap-3">
+              <button onClick={() => setExpanded(isOpen ? null : run.id)} aria-expanded={isOpen} className="w-full text-left px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1">
                 <span className={`text-xs px-1.5 py-0.5 rounded border ${run.status === "completed" ? "border-secondary-dim text-secondary-bright" : run.status === "failed" ? "border-ink-red/60 text-ink-red" : run.status === "cancelled" ? "border-ink-orange/60 text-ink-orange" : "border-line text-text-muted"}`}>
                   {run.status}
                 </span>
-                <span className="text-sm text-text truncate flex-1">{run.user_prompt}</span>
+                <span className="text-sm text-text truncate flex-1 min-w-0 basis-full sm:basis-0 order-first sm:order-none">{run.user_prompt}</span>
                 {run.estimated_cost_usd > 0 && <span className="text-[10px] text-text-faint">${run.estimated_cost_usd.toFixed(4)}</span>}
                 <span className="text-[10px] text-text-faint">
                   {run.prompt_tokens + run.completion_tokens} tok
@@ -134,10 +134,10 @@ export default function HistoryPage() {
               </button>
               {isOpen && <div className="px-4 pb-4 space-y-3 border-t border-line pt-3">
                   {run.plan_versions.length > 1 && <div className="text-[11px] text-ink-coral">replanned {run.plan_versions.length - 1}× during this run</div>}
-                  {run.plan_versions.map(pv => <div key={pv.version_index} className={pv.version_index > 0 ? "pt-2 border-t border-line" : ""}>
+                  {run.plan_versions.map((pv, i) => <div key={pv.version_index} className={i > 0 ? "pt-2 border-t border-line" : ""}>
                       <div className="flex items-center gap-2 mb-2 text-[11px]">
-                        <span className="px-1.5 py-0.5 rounded border border-line text-text-faint">plan v{pv.version_index}</span>
-                        {pv.reason && <span className="text-text-faint truncate" title={pv.reason}>revised because: {pv.reason}</span>}
+                        <span className="px-1.5 py-0.5 rounded border border-line text-text-faint">plan v{i + 1}</span>
+                        {i > 0 && pv.reason && <span className="text-text-faint truncate" title={pv.reason}>revised because: {pv.reason}</span>}
                       </div>
                       <TaskGraph tasks={mapTasks(pv.tasks)} interactive={false} />
                     </div>)}

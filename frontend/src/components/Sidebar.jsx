@@ -34,7 +34,7 @@ export default function Sidebar() {
   if (collapsed) {
     return <aside className="w-12 shrink-0 border-r border-line/50 bg-bg-panel flex flex-col items-center">
         <div className={`${RAIL_HEADER_HEIGHT} w-full flex items-center justify-center`}>
-          <button onClick={toggle} title="expand">
+          <button onClick={toggle} title="expand" aria-label="expand menu">
             <Icon className="text-text-faint hover:text-text-muted">▸</Icon>
           </button>
         </div>
@@ -45,13 +45,13 @@ export default function Sidebar() {
           </span>
         </div>
         <nav className="flex-1 flex flex-col gap-1 pt-1">
-          {NAV.map(item => <NavLink key={item.to} to={item.to} end={item.to === "/"} title={item.label} className={({ isActive }) => `w-8 h-8 flex items-center justify-center rounded-xl text-sm ${linkClass(isActive)}`}>
-              <Icon className="text-secondary-bright">{item.icon}</Icon>
+          {NAV.map(item => <NavLink key={item.to} to={item.to} end={item.to === "/"} title={item.label} aria-label={item.label} className={({ isActive }) => `w-8 h-8 flex items-center justify-center rounded-xl text-sm ${linkClass(isActive)}`}>
+              <span aria-hidden="true"><Icon className="text-secondary-bright">{item.icon}</Icon></span>
             </NavLink>)}
         </nav>
         <div className="flex flex-col items-center gap-1 pb-3">
-          <button onClick={openPalette} title="quick jump (Ctrl K)" className="w-8 h-8 rounded-xl text-xs text-text-faint hover:text-text hover:bg-bg-raised/70 transition-colors">⌘</button>
-          <button onClick={toggleTheme} title="switch theme" className="w-8 h-8 rounded-xl text-sm text-text-faint hover:text-text hover:bg-bg-raised/70 transition-colors">{themeGlyph}</button>
+          <button onClick={openPalette} title="quick jump (Ctrl K)" aria-label="quick jump" className="w-8 h-8 rounded-xl text-xs text-text-faint hover:text-text hover:bg-bg-raised/70 transition-colors">⌘</button>
+          <button onClick={toggleTheme} title="switch theme" aria-label="switch theme" className="w-8 h-8 rounded-xl text-sm text-text-faint hover:text-text hover:bg-bg-raised/70 transition-colors">{themeGlyph}</button>
         </div>
       </aside>;
   }
@@ -62,14 +62,14 @@ export default function Sidebar() {
           <div className="text-secondary-bright text-2xl font-bold tracking-tight leading-none select-none">SOMA</div>
           <LivingDot className="mt-1" />
         </div>
-        <button onClick={toggle} title="collapse">
+        <button onClick={toggle} title="collapse" aria-label="collapse menu">
           <Icon className="text-text-faint hover:text-text-muted">◂</Icon>
         </button>
       </div>
 
       <nav className="flex-1 py-2 px-2.5 space-y-0.5">
         {NAV.map(item => <NavLink key={item.to} to={item.to} end={item.to === "/"} className={({ isActive }) => `flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm ${linkClass(isActive)}`}>
-            <Icon className="text-secondary-bright">{item.icon}</Icon>
+            <span aria-hidden="true"><Icon className="text-secondary-bright">{item.icon}</Icon></span>
             {item.label}
           </NavLink>)}
       </nav>

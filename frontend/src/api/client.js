@@ -5,6 +5,17 @@ export function getToken() {
 export function setToken(token) {
   if (token) localStorage.setItem("soma_token", token);else localStorage.removeItem("soma_token");
 }
+export const SESSION_ENDED = "soma:session-ended";
+
+// Turns the API's `{"detail": ...}` error body (string, or a list of validation errors) into readable text.
+function readableError(body) {
+  try {
+    const { detail } = JSON.parse(body);
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) return detail.map(d => d.msg).join("; ");
+  } catch {}
+  return body;
+}
 async function req(path, options = {}) {
   const token = getToken();
   const headers = {
@@ -16,12 +27,14 @@ async function req(path, options = {}) {
     ...options,
     headers
   });
-  if (res.status === 401) {
+  // A rejected token means the session is over; a failed sign-in (no token yet) is just an error.
+  if (res.status === 401 && token) {
     setToken(null);
+    window.dispatchEvent(new Event(SESSION_ENDED));
   }
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`${res.status} ${res.statusText}: ${text}`);
+    throw new Error(readableError(text) || `${res.status} ${res.statusText}`);
   }
   const ct = res.headers.get("content-type") || "";
   return ct.includes("application/json") ? res.json() : res.text();
@@ -97,6 +110,7 @@ export const api = {
   },
   memories: {
     list: () => req("/memories"),
+    get: id => req(`/memories/${id}`),
     create: (title, body) => req("/memories", {
       method: "POST",
       body: JSON.stringify({

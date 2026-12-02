@@ -10,7 +10,7 @@ export default function CopyButton({ text, className = "" }) {
       setTimeout(() => setCopied(false), 1200);
     }).catch(() => {});
   };
-  return <button onClick={copy} className={`text-[10px] text-text-faint hover:text-secondary-bright transition-colors ${className}`}>
+  return <button onClick={copy} className={`reveal text-[10px] text-text-faint hover:text-secondary-bright transition-colors ${className}`}>
       {copied ? "copied ✓" : "copy"}
     </button>;
 }

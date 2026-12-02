@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 const ToastContext = createContext({ toast: () => {} });
 
@@ -16,6 +16,13 @@ export function ToastProvider({ children }) {
     setToasts(current => [...current.slice(-3), { id, message, kind }]);
     setTimeout(() => setToasts(current => current.filter(t => t.id !== id)), kind === "error" ? 6000 : 3500);
   }, []);
+
+  // Any action or load that fails without its own handling still tells the user.
+  useEffect(() => {
+    const onRejection = e => toast(e.reason?.message || String(e.reason), "error");
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => window.removeEventListener("unhandledrejection", onRejection);
+  }, [toast]);
 
   return <ToastContext.Provider value={{ toast }}>
       {children}

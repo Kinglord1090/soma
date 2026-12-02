@@ -25,7 +25,7 @@ def list_dir(workspace_root: str, path: str = ".") -> ToolResult:
 def read_file(workspace_root: str, path: str, start_line: int | None = None, end_line: int | None = None) -> ToolResult:
     try:
         target = resolve_in_workspace(workspace_root, path)
-        with open(target, "r", errors="replace") as f:
+        with open(target, "r", encoding="utf-8", errors="replace") as f:
             lines = f.readlines()
         if start_line is not None or end_line is not None:
             s = (start_line or 1) - 1
@@ -49,7 +49,7 @@ def search_text(workspace_root: str, pattern: str, path: str = ".", recursive: b
             for fn in filenames:
                 fp = os.path.join(dirpath, fn)
                 try:
-                    with open(fp, "r", errors="replace") as f:
+                    with open(fp, "r", encoding="utf-8", errors="replace") as f:
                         for i, line in enumerate(f, 1):
                             if regex.search(line):
                                 rel = os.path.relpath(fp, resolve_in_workspace(workspace_root, "."))
@@ -78,7 +78,7 @@ def find_files(workspace_root: str, path: str = ".", name_glob: str = "*") -> To
 def count(workspace_root: str, path: str, mode: str = "lines") -> ToolResult:
     try:
         target = resolve_in_workspace(workspace_root, path)
-        with open(target, "r", errors="replace") as f:
+        with open(target, "r", encoding="utf-8", errors="replace") as f:
             content = f.read()
         if mode == "lines":
             n = content.count("\n") + (1 if content and not content.endswith("\n") else 0)
@@ -108,7 +108,7 @@ def diff_files(workspace_root: str, path_a: str, path_b: str) -> ToolResult:
     try:
         a = resolve_in_workspace(workspace_root, path_a)
         b = resolve_in_workspace(workspace_root, path_b)
-        with open(a, "r", errors="replace") as fa, open(b, "r", errors="replace") as fb:
+        with open(a, "r", encoding="utf-8", errors="replace") as fa, open(b, "r", encoding="utf-8", errors="replace") as fb:
             diff = list(difflib.unified_diff(fa.readlines(), fb.readlines(), fromfile=path_a, tofile=path_b))
         return ToolResult(True, "".join(diff) or "(no differences)")
     except Exception as e:

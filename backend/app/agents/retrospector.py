@@ -41,7 +41,7 @@ class Retrospector:
     def __init__(self, retrospects_dir: str, llm_config=None) -> None:
         self.llm = LLMClient(llm_config)
         self.lib = MdLibrary(retrospects_dir)
-        with open(os.path.join(os.path.dirname(__file__), "prompts", "retrospector.md")) as f:
+        with open(os.path.join(os.path.dirname(__file__), "prompts", "retrospector.md"), encoding="utf-8") as f:
             self.system_prompt = f.read()
 
     async def write_retrospect(self, run_prompt: str, failures: list[dict]) -> str:
