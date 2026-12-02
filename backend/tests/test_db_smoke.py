@@ -124,6 +124,9 @@ def _fake_planner(tasks, direct_reply):
     class FakePlanner:
         def __init__(self, *a, **k): ...
 
+        async def room_for_context(self):
+            return 10**9
+
         async def plan(self, rendered):
             return tasks, direct_reply, USAGE
 
