@@ -20,6 +20,7 @@ dist/
 # generated per-user at runtime, not source; keep the folders via
 # .gitkeep but not their contents
 backend/data/**/*
+!backend/data/*/
 !backend/data/**/.gitkeep
 
 # DB
