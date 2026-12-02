@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "example": {
+      "command": "node",
+      "args": ["/absolute/path/to/server.js"],
+      "env": {"EXAMPLE_TOKEN": "..."},
+      "enabled": false,
+      "tools": ["only_these", "tool_names"],
+      "timeout": 120,
+      "startup_timeout": 30
+    }
+  }
+}

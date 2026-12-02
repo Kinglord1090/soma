@@ -1,0 +1,117 @@
+/*
+ * SOMA palette. These are the only colors the UI uses; every one is a CSS variable holding
+ * space-separated RGB so Tailwind can add opacity (e.g. bg-secondary/10). Light values, then dark.
+ *
+ *   bg            255 255 255 | 20 23 28      page background
+ *   bg-panel      247 248 250 | 27 31 38      sidebars, cards, bubbles
+ *   bg-raised     238 241 245 | 36 41 51      inputs, hovered rows
+ *   line          141 150 163 | 96 106 128     borders and dividers
+ *   secondary     78 132 196  (both)           brand blue; secondary-bright is the same, secondary-dim is its tint:
+ *                                              220 232 245 | 30 58 86
+ *   accent-*      green 84 185 72, orange 251 176 52, red 239 65 53, coral 241 90 41   (both)
+ *   ink-*         text-safe twins of secondary/green/orange/red/coral (same values)
+ *   text          26 31 38 | 237 239 242
+ *   text-muted    90 100 114 | 168 176 189
+ *   text-faint    107 114 128 | 138 147 163
+ *
+ * The task graph SVG (TaskDAG.jsx) needs literal colors: it reuses the accent hex values above plus
+ * neutral #9AA3AF (pending), #C7CDD6 / #3E4656 (edges) and #FFFFFF / #1B1F26 (node fill).
+ * Shades of black and white are also allowed (e.g. overlays, borders, text on colored fills).
+ * Beyond that, do not add colors; pick a token from this list.
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: 255 255 255;
+  --color-bg-panel: 247 248 250;
+  --color-bg-raised: 238 241 245;
+  --color-line: 141 150 163;
+
+  --color-secondary: 78 132 196;
+  --color-secondary-dim: 220 232 245;
+  --color-secondary-bright: 78 132 196;
+
+  --color-accent-green: 84 185 72;
+  --color-accent-orange: 251 176 52;
+  --color-accent-red: 239 65 53;
+  --color-accent-coral: 241 90 41;
+
+  --color-ink-secondary: 78 132 196;
+  --color-ink-green: 84 185 72;
+  --color-ink-orange: 251 176 52;
+  --color-ink-red: 239 65 53;
+  --color-ink-coral: 241 90 41;
+
+  --color-text: 26 31 38;
+  --color-text-muted: 90 100 114;
+  --color-text-faint: 107 114 128;
+}
+
+.dark {
+  --color-bg: 20 23 28;
+  --color-bg-panel: 27 31 38;
+  --color-bg-raised: 36 41 51;
+  --color-line: 96 106 128;
+
+  --color-secondary: 78 132 196;
+  --color-secondary-dim: 30 58 86;
+  --color-secondary-bright: 78 132 196;
+
+  --color-accent-green: 84 185 72;
+  --color-accent-orange: 251 176 52;
+  --color-accent-red: 239 65 53;
+  --color-accent-coral: 241 90 41;
+
+  --color-ink-secondary: 78 132 196;
+  --color-ink-green: 84 185 72;
+  --color-ink-orange: 251 176 52;
+  --color-ink-red: 239 65 53;
+  --color-ink-coral: 241 90 41;
+
+  --color-text: 237 239 242;
+  --color-text-muted: 168 176 189;
+  --color-text-faint: 138 147 163;
+}
+
+::selection {
+  background: theme("colors.secondary.dim");
+  color: theme("colors.secondary.bright");
+}
+
+.font-mono {
+  font-variant-ligatures: none;
+  -webkit-font-feature-settings: "liga" 0, "clig" 0, "calt" 0;
+  font-feature-settings: "liga" 0, "clig" 0, "calt" 0;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: theme("colors.line") transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: theme("colors.line");
+  border-radius: 4px;
+}
+
+body {
+  background-image: radial-gradient(circle at 1px 1px, rgb(var(--color-secondary) / 0.06) 1px, transparent 0);
+  background-size: 24px 24px;
+  transition: background-color 0.15s ease;
+}
+
+@keyframes caret {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.caret::after {
+  content: "▊";
+  animation: caret 1s step-start infinite;
+  color: theme("colors.secondary.DEFAULT");
+}

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Secrets / local config — .env.example stays tracked, real .env never should
+.env
+backend/.env
+backend/.env.test
+
+# Node / frontend build output
+node_modules/
+dist/
+.vite/
+
+# Local runtime data — memories/retrospects/skills/workspaces are
+# generated per-user at runtime, not source; keep the folders via
+# .gitkeep but not their contents
+backend/data/**/*
+!backend/data/**/.gitkeep
+
+# DB
+*.db
+*.sqlite3
+
+# OS / editor cruft
+.DS_Store
+*.swp
+backend/data/auth_secret
